@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+.venv-bdd/
+.pytest_cache/
+.DS_Store
