@@ -1,0 +1,169 @@
+Prompt adaptado do tutorial RS2026 v1.1, pp. 2–3.
+Registo do prompt preparado para reprodução; não é um transcript histórico de uma chamada externa.
+
+You are an expert in formal verification with Dafny 4.x.
+
+Below is a BDD feature file with several scenarios. Produce a single,
+comprehensively commented Dafny program that specifies, implements, and
+verifies the feature.
+
+## Input
+<feature>
+# language: pt
+@US06 @UC02 @Entrega3
+Funcionalidade: Marcar a primeira consulta
+  # F01: consultar disponibilidade; F02: confirmar; F03: recuperar.
+  # Os cenários UC02_P/E1/E2 e o Contexto preservam os passos da Entrega 2.
+  # Os restantes cenários são derivados da extensão 4a e da garantia mínima.
+
+  Contexto:
+    Dado que uma funcionária administrativa tem sessão iniciada
+    E que Ana tem cartão em "Acompanhamento" e nenhuma consulta anterior
+    E que o calendário Google da clínica está ligado
+    E que o pedido M01 é para 01/12/2026 das 10:00 às 10:30 em Europe/Lisbon
+    E que o serviço escolhido no pedido M01 é "Avaliação"
+
+  @F02 @UC02_P
+  Cenário: Confirmar a primeira consulta num intervalo livre
+    Dado que o intervalo de M01 está livre
+    Quando confirma o pedido M01 para Ana
+    Então existe uma consulta em "Confirmado" na ficha de Ana nesse intervalo
+    E a consulta está ligada a um único evento Google no mesmo intervalo
+    E o cartão de Ana está em "1.ª consulta marcada"
+    E o histórico identifica a marcação e a funcionária que a realizou
+
+  @F02 @UC02_E1
+  Cenário: Recusar um intervalo que entretanto ficou ocupado
+    Dado que o intervalo de M01 ficou ocupado antes da confirmação
+    Quando confirma o pedido M01 para Ana
+    Então o CRM indica que o horário está ocupado
+    E não existe consulta confirmada nem evento referentes ao pedido M01
+    E o cartão de Ana permanece em "Acompanhamento"
+
+  @F02 @F03 @UC02_E2
+  Cenário: Recuperar uma marcação cujo evento foi criado sem resposta
+    Dado que o intervalo de M01 está livre
+    E que o Google cria o evento mas a resposta de criação é interrompida
+    Quando confirma o pedido M01 para Ana
+    Então o CRM informa que a sincronização não foi confirmada
+    E o cartão de Ana permanece em "Acompanhamento"
+    Quando repete a confirmação do mesmo pedido M01
+    Então existe uma única consulta confirmada para M01
+    E está ligada ao evento Google já criado para M01
+    E o cartão de Ana está em "1.ª consulta marcada"
+
+  @F01 @Derivado
+  Cenário: Consultar disponibilidade sem alterar dados
+    Dado que o pedido M01 é elegível e não tem evento próprio
+    Quando consulta a disponibilidade de M01 num intervalo livre
+    Então o resultado é disponível e o estado mantém-se
+    Quando consulta a disponibilidade de M01 num intervalo ocupado por terceiros
+    Então o resultado é indisponível e o estado mantém-se
+
+  @F03 @Extensao4a @Derivado
+  Cenário: Recuperar quando o evento não existe
+    Dado que a primeira tentativa de M01 falhou antes de criar o evento
+    Quando recupera M01 num intervalo livre
+    Então existe uma única consulta confirmada e um evento correspondente
+    E o cartão e histórico de M01 são atualizados e a falha deixa de estar pendente
+
+  @F03 @Extensao4a @Derivado
+  Cenário: Recusar recuperação sem evento num intervalo ocupado
+    Dado que a primeira tentativa de M01 falhou antes de criar o evento
+    Quando recupera M01 num intervalo entretanto ocupado
+    Então o resultado é ocupado e o estado anterior é preservado
+
+  @F03 @GarantiaMinima @Derivado
+  Cenário: Repetir uma confirmação
+    Dado que M01 já foi confirmado
+    Quando repete a confirmação e a recuperação de M01
+    Então as coleções mantêm-se exatamente iguais
+
+  @F01 @F02 @Interacao @Derivado
+  Esquema do Cenário: Impedir sobreposição entre pedidos distintos
+    Dado que M01 e M02 são pedidos elegíveis para intervalos sobrepostos na mesma agenda
+    E que ambos estão inicialmente livres
+    Quando consulta a disponibilidade de <segundo>
+    E confirma <primeiro>
+    E volta a consultar a disponibilidade de <segundo>
+    E tenta confirmar <segundo>
+    Então apenas <primeiro> fica confirmado
+    E o cartão de <segundo> mantém-se na etapa inicial
+    E a tentativa de confirmar <segundo> não altera as coleções
+
+    Exemplos:
+      | primeiro | segundo |
+      | M01      | M02     |
+      | M02      | M01     |
+</feature>
+
+## Domain context (this field is optional)
+Elpes Clinic CRM, UC-02/US-06, Deliverable 2 page 9 and BDD page 14.
+Use one centralized data model and exactly three named features: F01 CheckAvailability,
+F02 Confirm, F03 Recover. Each has positive/negative variants. Use separate finite
+collections (maps) for requests, events, confirmed appointments, cards and history, plus
+pending requests. Inserting a confirmed appointment must update its existing card,
+link the corresponding event and insert the history entry, preserving other entries.
+Independent event and appointment intervals must match. Handle an event created without
+response and the missing-event alternative from extension 4a. For two overlapping requests
+check both execution orders; availability query does not reserve. Preserve the three
+original BDD scenarios and distinguish derived scenarios. One eligible first-booking
+request per contact, connected calendar and authorized staff are assumptions; use abstract
+absolute minutes and a stable request/event correlation key. External occupancy is an
+observed input. Do not model a real API or distributed concurrency. Do not claim verifier
+success without execution. Preserve original IDs, stages and history authorship.
+
+## Requirements
+
+1. Structure
+   - One module or file covering ALL scenarios, with shared domain types,
+     predicates and a single stateful class (or a clearly justified
+     alternative).
+   - Header comment: the full feature text and a table mapping every
+     Given/When/Then step to the Dafny element that realizes it.
+
+2. Specification
+   - Give each scenario its own methods with `requires`/`ensures` that state
+     its Then-clauses formally.
+   - Define a `ghost predicate Valid()` class invariant. Every method must
+     assume and re-establish it. Comment each conjunct in plain English.
+   - Express business rules (e.g. "criticality") as named predicates used by
+     both the spec and the implementation, so they cannot drift apart.
+   - Say what each method leaves unchanged (frame conditions), not just
+     what it changes.
+
+3. Interaction between scenarios
+   - State which scenarios share state and which invariants they must
+     preserve together.
+   - Where a scenario's When-steps have no stated order, model every
+     plausible order and verify each.
+   - Where scenarios could conflict (e.g. one removes what another
+     creates), call it out in a comment and show how the invariant
+     resolves it.
+
+4. Implementation
+   - Executable code (not only ghost code) that meets the spec.
+   - Prefer simple code; add `assert`, `decreases`, , loop invariants or
+     lemmas only where the verifier needs them, and comment why.
+
+5. Executable scenarios
+   - One `method` per scenario, written as Given/When/Then, with each Then
+     checked by an `assert`.
+   - Include at least one negative or edge-case scenario per positive one
+     (e.g. the "non-critical" counterpart), even if the feature omits it.
+   - A `Main` that runs them all.
+
+
+
+6. Comments
+   - Every type, predicate, field, method, and non-obvious line gets a
+     comment explaining WHAT it does and WHY.
+   - Quote the relevant BDD step next to the code that realizes it.
+
+7. Output
+   - Deliver the code as a single `.dfy` file.
+   - After the code, list: (a) assumptions you made, (b) anything the
+     feature leaves ambiguous, (c) what the model deliberately omits.
+   - Do not claim the code verifies unless you ran `dafny verify`. If you
+     could not run it, say so and note which proofs are most likely to
+     need adjustment.

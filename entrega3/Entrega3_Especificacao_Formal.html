@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Elpes Clinic — Entrega 3 — Prova Formal</title>
+<style>
+@page { size: A4; margin: 18mm 19mm; }
+@page:first { margin: 25mm; }
+* { box-sizing: border-box }
+body { font: 10pt/1.4 Arial, sans-serif; color: #17212b; margin: 0 auto; max-width: 760px }
+h1 { color: #14324a; font-size: 24pt; margin: 0 0 5mm }
+h2 { color: #14324a; font-size: 13pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 1px solid #c8d3dc; break-after: avoid }
+h3 { color: #14324a; font-size: 10.5pt; margin: 4mm 0 1mm; break-after: avoid }
+p { margin: 2mm 0 }
+.cover { min-height: 235mm; display: flex; flex-direction: column; justify-content: center }
+.cover p { margin: 3mm 0 }
+.subtitle { font-size: 13pt; color: #526371 }
+.small { font-size: 9pt }
+.pagebreak { break-before: page; page-break-before: always }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font-size: 9pt; table-layout: fixed }
+th,td { border: 1px solid #cbd6de; padding: 2mm 2.5mm; vertical-align: top; overflow-wrap: break-word }
+th { background: #eaf0f4; text-align: left }
+tr { break-inside: avoid }
+thead { display: table-header-group }
+code { font: 8.5pt Menlo, Consolas, monospace; overflow-wrap: anywhere }
+pre { font: 8.5pt/1.4 Menlo, Consolas, monospace; white-space: pre-wrap; background: #f0f3f5; padding: 3mm; margin: 2mm 0 3mm; break-inside: avoid }
+@media screen { body { padding: 20px } }
+</style>
+</head>
+<body>
+<div class="cover">
+<p>Universidade de Coimbra · Departamento de Engenharia Informática</p>
+<p>Mestrado em Engenharia Informática</p>
+<h1>Elpes Clinic</h1>
+<p class="subtitle">Entrega 3 — Prova Formal</p>
+<p>Requisitos e Especificação de Software (R&amp;S 2026)</p>
+<p>Gonçalo Coimbra Pereira da Silva · uc2023215512@student.uc.pt</p>
+<p>David Miguel Tomé Gregório · uc2023220268@student.uc.pt</p>
+<p>Coimbra, dezembro de 2026</p>
+<p>Versão 1.0</p>
+</div>
+<div class="pagebreak"></div>
+
+<h2>Índice</h2>
+<table><thead><tr><th style="width:82%">Secção</th><th style="width:18%">Página</th></tr></thead><tbody>
+<tr><td>Introdução</td><td>1</td></tr>
+<tr><td>1. O pedido</td><td>1</td></tr>
+<tr><td>2. Escolha das funcionalidades críticas</td><td>2</td></tr>
+<tr><td>3. Especificação Dafny</td><td>2</td></tr>
+<tr><td>4. Implementação Dafny</td><td>3</td></tr>
+<tr><td>5. Rastreabilidade inversa</td><td>3</td></tr>
+<tr><td>6. Reflexão sobre o uso de IA</td><td>4</td></tr>
+<tr><td>7. Conclusão</td><td>4</td></tr>
+</tbody></table>
+
+<h2>Introdução</h2>
+<p>Este trabalho surge na unidade curricular de Requisitos e Especificação de Software do Mestrado em Engenharia Informática da Universidade de Coimbra. A Elpes Clinic é a cliente externa do projeto desenvolvido também em Gestão de Projetos. A Entrega 1 reuniu evidência de reuniões com a representante da clínica; a Entrega 2 transformou essa evidência em histórias, casos de uso e cenários BDD. Esta terceira entrega seleciona uma parte crítica do acompanhamento administrativo para especificação e verificação formal em Dafny.</p>
+<p>O software clínico Newsoft continua no seu circuito próprio. A prova apresentada trata apenas o modelo administrativo centralizado da marcação; não prova o backend real nem a integração distribuída com Google Calendar.</p>
+
+<h2>1. O pedido</h2>
+<p>A clínica recebe contactos por vários canais e precisa de acompanhar cada pessoa desde a primeira mensagem até à consulta. A marcação deve ficar associada à ficha do contacto e visível na agenda Google do dashboard. A equipa precisa de saber se o horário está disponível, evitar reservas duplicadas e perceber o resultado quando a resposta do calendário falha. Esta síntese deriva da Entrega 1, N06, N07 e N17 (p. 6), e da Entrega 2, US-06/UC-02 (pp. 4 e 9).</p>
+<p>A Entrega 2 concretiza o pedido em três cenários: confirmar um horário livre (UC02_P), recusar um horário entretanto ocupado (UC02_E1) e recuperar uma criação de evento cuja resposta se perdeu (UC02_E2). A autorização da funcionária, o calendário ligado e a elegibilidade do contacto são pré-condições. A mensagem de confirmação ao paciente pertence à US-07 e fica fora deste recorte.</p>
+
+<div class="pagebreak"></div>
+<h2>2. Escolha das funcionalidades críticas</h2>
+<p>Comparámos UC-01 (conversas pendentes), UC-02 (marcação) e UC-03 (presença). FMEA qualitativa: G = gravidade administrativa; O = plausibilidade do mecanismo, não frequência observada; D = dificuldade de deteção antes do impacto. Sem dados de frequência, todos os mecanismos têm O média. A escolha depende sobretudo de G, D e da consistência exigida entre entidades.</p>
+<table><thead><tr><th style="width:26%">Caso e falha</th><th style="width:35%">Efeito</th><th style="width:15%">G / O / D</th><th style="width:24%">Decisão</th></tr></thead><tbody>
+<tr><td>UC-01: conversa omitida ou erro mostrado como vazio</td><td>Contacto sem resposta; indisponibilidade confundida com ausência de trabalho.</td><td>Média / média / moderada–difícil</td><td>UC01_P/E1 distinguem os estados; menor impacto na reserva.</td></tr>
+<tr><td>UC-02: confirmar intervalo ocupado</td><td>Sobreposição após a disponibilidade mudar entre leitura e confirmação.</td><td>Alta / média / moderada</td><td>F01 lê; F02 volta a verificar.</td></tr>
+<tr><td>UC-02: repetir após resposta perdida</td><td>Evento duplicado ou reserva externa sem confirmação visível no CRM.</td><td>Alta / média / difícil</td><td>F03 recupera pelo identificador do pedido.</td></tr>
+<tr><td>UC-02: confirmação parcial</td><td>Ficha, agenda, cartão e histórico divergentes sem erro óbvio numa vista isolada.</td><td>Alta / média / difícil</td><td>Invariante e transição conjunta.</td></tr>
+<tr><td>UC-03: presença prematura ou etapa indevida</td><td>Resultado administrativo ou etapa do cartão incorreta.</td><td>Alta / média / moderada</td><td>Alternativa relevante; extensões E1–E3/A2 já definem recusas.</td></tr>
+</tbody></table>
+<p>Selecionámos o UC-02 pela combinação de disponibilidade mutável, resultado externo ambíguo e atualização de várias entidades. O UC-03 também é crítico, mas o UC-02 oferece duas propriedades de correção especialmente adequadas a contratos: <strong>confirmação sem sobreposição e com registos coerentes</strong> (F02) e <strong>recuperação idempotente após falha</strong> (F03). A consulta F01 é a terceira funcionalidade, de apoio, cuja leitura não reserva o horário. O feedback da Entrega 2 levou a tratar UC-02 como objetivo agregado, decomposto nos pequenos casos F01–F03 com variantes de sucesso, recusa e recuperação.</p>
+<table><thead><tr><th style="width:26%">Funcionalidade</th><th style="width:74%">Gatilho e garantia</th></tr></thead><tbody>
+<tr><td>F01 Consultar disponibilidade</td><td>A funcionária consulta um intervalo de um pedido elegível; obtém livre/ocupado sem alterar coleções. F02 verifica de novo antes de escrever.</td></tr>
+<tr><td>F02 Confirmar primeira consulta</td><td>Confirmar pedido; se livre e a resposta for entregue, cria ligação evento–consulta, atualiza cartão e histórico. Se ocupado, não altera dados. Se a resposta falhar, não apresenta sucesso.</td></tr>
+<tr><td>F03 Recuperar pedido</td><td>Repetir pedido pendente; reutiliza evento correspondente ou, se ausente, verifica disponibilidade antes de criar. Repetir pedido já confirmado não duplica registos.</td></tr>
+</tbody></table>
+
+<h2>3. Especificação Dafny</h2>
+<p><code>UC02_Marcacao.dfy</code> contém uma classe <code>Clinic</code> com <code>requests</code> imutável e um único <code>State</code> centralizado. <code>State</code> contém mapas separados para <code>events</code>, <code>appointments</code>, <code>cards</code> e <code>history</code>, mais o conjunto <code>pending</code>. As chaves são identificadores de pedido. O modelo assume um pedido de primeira consulta por contacto e intervalos em minutos absolutos.</p>
+<p><code>Valid()</code> exige que as coleções não tenham chaves órfãs, que cada pedido tenha cartão, que uma consulta confirmada corresponda ao evento e intervalo corretos, que o cartão esteja em <code>FirstBooked</code> com histórico da autora e sem pendência, e que eventos distintos não se sobreponham. <code>Eligible</code>, <code>Overlap</code>, <code>Available</code>, <code>Coherent</code> e as funções <code>Expected*</code> exprimem as regras partilhadas pelos contratos e pela implementação.</p>
+<table><thead><tr><th style="width:36%">Método e contrato</th><th style="width:64%">Obrigação formal</th></tr></thead><tbody>
+<tr><td><code>CheckAvailability</code></td><td><code>requires Valid()</code> e pedido conhecido; <code>ensures Valid()</code>, <code>state == old(state)</code> e resultado igual a <code>Available</code>.</td></tr>
+<tr><td><code>Confirm</code></td><td>Exige estado válido e pedido conhecido. Garante estado válido e pós-condições independentes para sucesso, recusa, resposta perdida, reutilização de evento e repetição.</td></tr>
+<tr><td><code>Recover</code></td><td>Além de estado válido, exige pedido pendente ou confirmado. Garante reutilização do evento ou criação após nova verificação; a recusa e a repetição preservam o estado.</td></tr>
+<tr><td>Condições de enquadramento</td><td>As chaves, valores e cartões de todos os outros pedidos mantêm-se. Sucesso altera conjuntamente as cinco coleções relevantes.</td></tr>
+</tbody></table>
+<p>O código declara o comportamento em <code>requires</code>, <code>ensures</code> e no invariante ghost. As pós-condições de sucesso enumeram as coleções afetadas; não dependem apenas da igualdade à função auxiliar <code>Step</code>.</p>
+
+<h2>4. Implementação Dafny</h2>
+<p>A implementação executável usa <code>Step</code> como transição central: pedido já confirmado não muda; evento próprio existente é reutilizado; sem evento, uma ocupação recusa; resposta perdida marca pendência; resposta entregue completa a marcação. <code>Complete</code> insere ou confirma evento e consulta, muda o cartão, escreve o histórico abstrato e remove pendência numa única substituição de <code>State</code>. <code>Fail</code> preserva cartão e histórico e distingue falha antes/depois da criação do evento.</p>
+<p><code>Attempt</code> aplica a transição e demonstra <code>Valid()</code> para todos os pedidos, ausência de sobreposição e enquadramento das outras chaves. <code>Confirm</code> e <code>Recover</code> expõem as duas operações de escrita. Oito métodos de cenário verificam UC02_P/E1/E2 e os casos derivados; <code>Main</code> faz nove chamadas, incluindo as duas ordens de pedidos sobrepostos.</p>
+<pre>dafny verify UC02_Marcacao.dfy
+Dafny program verifier finished with 30 verified, 0 errors</pre>
+<p>Resultado reproduzido em 12/12/2026 com Dafny 4.11.0. O comando, a data, o código de saída e o SHA-256 estão em <code>Verificacao_Dafny_Atual.txt</code>. O código completo e os cenários estão no mesmo ficheiro `.dfy` da pasta Git. A prova é sobre o modelo centralizado, não sobre o backend Django, PostgreSQL ou a API Google.</p>
+
+<h2>5. Rastreabilidade inversa</h2>
+<table><thead><tr><th style="width:38%">Cláusula ou regra</th><th style="width:62%">Requisito em linguagem natural</th></tr></thead><tbody>
+<tr><td><code>Eligible</code>; construtor</td><td>Intervalo válido, etapa inicial elegível, cartão criado e nenhuma reserva inicial. UC-02, pré-condições.</td></tr>
+<tr><td><code>Available</code>; <code>Overlap</code>; F01</td><td>Consultar disponibilidade sem reservar; recusar intervalos ocupados. UC-02 passo 3/E1.</td></tr>
+<tr><td><code>Valid()</code>; <code>Coherent</code></td><td>Consulta confirmada ligada a evento do mesmo pedido e intervalo; cartão e histórico coerentes. US-06; UC02_P.</td></tr>
+<tr><td><code>Complete</code>; pós-condições de sucesso</td><td>Inserir consulta implica evento correspondente, mudança do cartão e histórico da funcionária; remover falha pendente. UC02_P/E2.</td></tr>
+<tr><td><code>Occupied</code>; <code>state == old(state)</code></td><td>Horário ocupado não cria marcação própria nem altera etapa. UC02_E1; extensão 4a.</td></tr>
+<tr><td><code>LostBefore</code>/<code>LostAfter</code>; <code>Fail</code></td><td>Resposta incerta: consulta não confirmada, cartão anterior e pedido pendente; evento pode existir após perda da resposta. UC02_E2.</td></tr>
+<tr><td>Evento existente; repetição</td><td>Reutilizar evento correspondente e evitar duplicação. UC02_E2; garantia mínima.</td></tr>
+<tr><td>Frame conditions; <code>ScenarioInteraction</code></td><td>O primeiro pedido sobreposto confirma; o segundo é recusado sem alterar as suas coleções. Duas ordens verificadas.</td></tr>
+</tbody></table>
+<p><code>UC02_original.feature</code> é idêntico ao BDD da Entrega 2. <code>UC02_Entrega3.feature</code> preserva UC02_P/E1/E2 e identifica separadamente os cenários derivados. O cabeçalho do Dafny transcreve ambos e associa cada passo BDD ao elemento formal que o realiza.</p>
+
+<div class="pagebreak"></div>
+<h2>6. Reflexão sobre o uso de IA</h2>
+<p>A IA ajudou a estruturar o domínio, a passar de cenários BDD para contratos e a propor o invariante relacional. Foi útil sobretudo para percorrer variantes e sugerir pós-condições de enquadramento. Não substituiu a revisão humana das hipóteses: uma prova pode passar para um modelo que omita uma parte relevante do sistema.</p>
+<p>Um erro concreto surgiu na versão anterior: o contrato do construtor garantia <code>Valid()</code>, mas não informava o chamador de que <code>eventCount == 0</code>. O cenário de recuperação falhava em <code>assert first == Unconfirmed</code>. A reconstrução controlada, em <code>Evidencia_IA/</code>, reproduziu <code>8 verified, 1 error</code>; ao acrescentar a pós-condição de contadores e etapa inicial, obteve <code>9 verified, 0 errors</code>. A IA não tinha distinguido suficientemente o estado criado pela implementação da informação que o contrato expunha ao cenário. O log original da primeira falha não está disponível; a experiência anexada é explicitamente uma reprodução, não uma transcrição histórica.</p>
+<p><code>Prompt_Dafny_Tutorial.txt</code> adapta o prompt do tutorial v1.1 ao BDD refinado e está rotulado como material para reprodução. Os limites da IA foram resolvidos pela inspeção dos contratos, execução do verificador e confronto com Entregas 1/2 e o modelo do backend.</p>
+
+<h2>7. Conclusão</h2>
+<p>Ao passar da descrição para a prova, a marcação deixou de parecer uma simples inserção de consulta: a correção depende da disponibilidade no instante da confirmação, da correlação estável com o evento externo e da relação entre consulta, cartão e histórico. A formalização tornou explícitas as hipóteses que os cenários BDD deixavam implícitas e permitiu verificar a preservação das outras entradas das coleções.</p>
+<p>A principal questão em aberto é como estender estas garantias a uma integração distribuída: o Google pode falhar, alterar um evento ou responder depois de o CRM ter persistido outro estado. O modelo assume que um evento próprio existente pode ser encontrado e associado na recuperação; não prova concorrência real nem atomicidade CRM–Google. No backend, uma consulta pendente existe antes da chamada externa e há históricos separados de consulta e cartão; <code>appointments</code> e <code>history</code> no Dafny são abstrações dessas entidades. Uma evolução futura teria de explicitar essa correspondência e verificar as falhas adicionais.</p>
+<p>O plano geral da UC também refere uma revisão adversarial por outra equipa. Ainda não foi recebida; não é apresentada como concluída. A decisão de manter UC-02 face a UC-03 deve ser reavaliada quando existir esse argumento externo.</p>
+<p class="small">Fontes: Elpes Clinic, Entregas 1 e 2; RS2026 Course Plan v1, p. 14; “Formal Proof — third deliverable v1.0”, pp. 1–2; tutorial “From BDD to Dafny”, v1.1; requisitos e modelo de dados do repositório ElpesClinic na revisão <code>f5632edd60df20bb419779235868e218ce1f7ce2</code> consultada em 12/12/2026.</p>
+</body>
+</html>

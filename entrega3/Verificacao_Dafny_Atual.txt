@@ -1,0 +1,12 @@
+Elpes Clinic — Entrega 3 — verificação da versão no repositório Git
+Data local: 2026-12-12
+Diretório de execução: RES_goncalo_david/entrega3
+Comandos executados:
+  dafny --version
+  dafny verify UC02_Marcacao.dfy
+  shasum -a 256 UC02_Marcacao.dfy
+Saída:
+  4.11.0
+  Dafny program verifier finished with 30 verified, 0 errors
+  a6ce9ad41735f2551547ed52a59bb4b59045e4a7fb46782efabd516a60c1bb06  UC02_Marcacao.dfy
+Códigos de saída: 0 (todos os comandos)
