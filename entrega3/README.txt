@@ -36,7 +36,3 @@ pedido, escolha e risco, dois aspetos críticos, especificação, implementaçã
 rastreabilidade inversa, reflexão sobre IA e conclusão. O modelo Dafny é uma
 abstração centralizada; a verificação não prova o backend ou a API Google.
 
-O plano geral da UC menciona revisão adversarial de outra equipa. Ainda não
-foi recebida, e o relatório declara-a pendente. Se for exigida antes da
-submissão, obter o argumento real da outra equipa, acrescentar a resposta
-dos autores e atualizar o PDF. Não apresentar revisão por IA como externa.
