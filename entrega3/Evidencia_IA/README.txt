@@ -1,6 +1,15 @@
-Experiência de reprodução, não versão original da falha. O ficheiro Reconstrucao_Falha difere do Histórico apenas pela remoção da pós-condição do construtor. Executar na pasta raiz:
- dafny verify .\Evidencia_IA\Reconstrucao_Falha.dfy 2>&1 | Tee-Object -FilePath .\Evidencia_IA\Falha_Reproduzida.txt
- dafny verify .\Evidencia_IA\Historico_Corrigido.dfy 2>&1 | Tee-Object -FilePath .\Evidencia_IA\Correcao_Reproduzida.txt
-Guardar resultados reais; não substituir o log do código final. Não executar a reconstrução como parte da entrega principal.
+Registos de uma reconstrução controlada, executada em 09/12/2026 com Dafny 4.11.0.
+Não são o log original da primeira falha.
 
-Reprodução executada em 09/12/2026 pelo aluno com Dafny 4.11.0. Logs reais anexados: falha 8 verified, 1 error (inclui erro de parsing do modelo); correção 9 verified, 0 errors.
+- Falha_Reproduzida.txt: 8 verified, 1 error; a asserção de recuperação
+  não era demonstrável sem a pós-condição de contadores e etapa inicial
+  no construtor. O verificador também apresentou um erro de parsing do modelo.
+- Correcao_Reproduzida.txt: 9 verified, 0 errors após acrescentar essa
+  pós-condição ao contrato.
+
+As duas versões de teste usadas na reconstrução foram omitidas deste pacote
+para deixar apenas UC02_Marcacao.dfy como código Dafny de entrega. Estes logs
+são evidência histórica da experiência, não uma verificação do código final.
+A verificação do código final está em ../Verificacao_Dafny_Atual.txt.
+As versões de teste podem ser consultadas no histórico Git do repositório,
+no commit 05e85573d63e312056f7dd9426d3af344450ad80.

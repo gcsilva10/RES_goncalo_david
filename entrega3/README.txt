@@ -17,10 +17,9 @@ Ficheiros principais
 Evidência complementar
 - Prompt_Dafny_Tutorial.txt: adaptação do prompt do tutorial para reprodução;
   não é apresentado como transcrição histórica.
-- Verificacao_Dafny.txt e Verificacao_Dafny_Versao_Anterior.txt: logs
-  recebidos anteriormente e preservados como histórico.
-- Evidencia_IA/: reconstrução controlada da falha de contrato e correção,
-  com códigos e logs reais. Não é o registo original da primeira falha.
+- Evidencia_IA/: logs reais de uma reconstrução controlada da falha de
+  contrato e da correção. Os ficheiros de teste usados nessa experiência
+  não integram a entrega; o único código Dafny entregue é UC02_Marcacao.dfy.
 
 Reprodução a partir desta pasta
   dafny --version
