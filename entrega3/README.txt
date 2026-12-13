@@ -1,8 +1,8 @@
 ELPES CLINIC — ENTREGA 3 — PROVA FORMAL (12/12/2026)
 
-Esta pasta integra o repositório Git RES_goncalo_david, que contém também a
-Entrega 2 e o histórico de desenvolvimento. O ZIP de submissão deve incluir
-o repositório inteiro, incluindo .git; não basta comprimir só esta pasta.
+Esta pasta integra o repositório Git RES_goncalo_david. O relatório indica
+o respetivo endereço: https://github.com/gcsilva10/RES_goncalo_david
+O ZIP desta versão contém apenas a pasta entrega3 e os seus ficheiros.
 
 Ficheiros principais
 - Entrega3_Especificacao_Formal.pdf: relatório final, 5 páginas físicas
