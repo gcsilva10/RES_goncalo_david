@@ -2,7 +2,8 @@ ELPES CLINIC — ENTREGA 3 — PROVA FORMAL (12/12/2026)
 
 Esta pasta integra o repositório Git RES_goncalo_david. O relatório indica
 o respetivo endereço: https://github.com/gcsilva10/RES_goncalo_david
-O ZIP desta versão contém apenas a pasta entrega3 e os seus ficheiros.
+O ZIP contém a pasta entrega3 com os ficheiros finais e o histórico .git.
+A versão original do BDD está no repositório, em Projeto2/gherkin/.
 
 Ficheiros principais
 - Entrega3_Especificacao_Formal.pdf: relatório final, 5 páginas físicas
@@ -10,7 +11,6 @@ Ficheiros principais
 - Entrega3_Especificacao_Formal.html: fonte editável do relatório.
 - UC02_Marcacao.dfy: especificação, implementação e cenários verificados
   para F01 Consultar disponibilidade, F02 Confirmar e F03 Recuperar.
-- UC02_original.feature: BDD original da Entrega 2.
 - UC02_Entrega3.feature: BDD refinado, preservando os três cenários originais.
 - Verificacao_Dafny_Atual.txt: comando e resultado executados nesta pasta.
 
